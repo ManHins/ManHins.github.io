@@ -13,4 +13,7 @@ for (const route of routes) {
 assert.ok(existsSync(root + '/.nojekyll'))
 assert.ok(existsSync(root + '/404.html'))
 assert.ok(existsSync(root + '/favicon.svg'))
-console.log('Static output verified: 6 pages, 404, favicon and .nojekyll.')
+assert.ok(existsSync(root + '/selfagent/index.html'))
+assert.ok(existsSync(root + '/Selfagent-2.0.html'))
+assert.ok(existsSync(root + '/Selfagent-OpenCode.html'))
+console.log('Static output verified: 6 pages, Selfagent static pages, 404, favicon and .nojekyll.')
