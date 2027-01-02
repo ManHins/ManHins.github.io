@@ -20,5 +20,21 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-06-30',
   nitro: { prerender: { routes: ['/', '/photography', '/journal', '/lab', '/about'], crawlLinks: true } },
   eslint: { config: { stylistic: { commaDangle: 'never', braceStyle: '1tbs' } } },
-  icon: { clientBundle: { scan: true }, provider: 'none' }
+  icon: {
+    clientBundle: {
+      scan: true,
+      icons: [
+        'lucide:maximize-2',
+        'lucide:braces',
+        'lucide:timer',
+        'lucide:palette',
+        'lucide:shield-check',
+        'lucide:image-plus',
+        'lucide:film',
+        'lucide:camera',
+        'lucide:sliders-horizontal'
+      ]
+    },
+    provider: 'none'
+  }
 })

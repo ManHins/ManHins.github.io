@@ -1,9 +1,17 @@
 <script setup lang="ts">
 import { Motion } from 'motion-v'
-import { photos, projects } from '~/data/site'
+import { featuredPhotoIds, filmPairs, photos, projects } from '~/data/site'
 import { REVEAL_TRANSITION } from '~/utils/motion'
+import { resolveAssetSrc } from '~/utils/photoPalette'
 
 const baseURL = useRuntimeConfig().app.baseURL
+const hasDemoPhotos = computed(() => photos.some(photo => photo.demo))
+const featuredPhotos = computed(() => {
+  const picked = featuredPhotoIds
+    .map(id => photos.find(photo => photo.id === id))
+    .filter((photo): photo is NonNullable<typeof photo> => Boolean(photo))
+  return picked.length ? picked : photos.slice(0, 4)
+})
 useSeoMeta({ title: '首页' })
 const { data: posts } = await useAsyncData('home-posts', () => queryCollection('blog').order('date', 'DESC').limit(2).all())
 </script>
@@ -51,37 +59,45 @@ const { data: posts } = await useAsyncData('home-posts', () => queryCollection('
     >
       <div class="plate-strip">
         <NuxtLink
-          v-for="(photo, index) in photos.slice(0, 4)"
+          v-for="(photo, index) in featuredPhotos"
           :key="photo.id"
-          to="/photography"
+          :to="`/photography?photo=${photo.id}`"
           class="plate plate-reveal"
           :style="{ animationDelay: `${140 + index * 75}ms` }"
         >
           <div class="plate-frame">
             <img
-              :src="baseURL + photo.src"
+              :src="resolveAssetSrc(baseURL, photo.src)"
               :alt="photo.alt"
-              width="360"
-              height="480"
+              :width="photo.width || 360"
+              :height="photo.height || 480"
               :fetchpriority="index < 2 ? 'high' : 'auto'"
             >
           </div>
           <div class="plate-caption">
             <span class="plate-title">{{ photo.title }}</span>
-            <span class="plate-index">{{ photo.id }}</span>
+            <span class="plate-index">{{ photo.location ? `${photo.category} · ${photo.id}` : photo.id }}</span>
           </div>
         </NuxtLink>
       </div>
       <div class="preview-colophon reveal reveal-3">
         <span class="preview-colophon-note">
-          <span class="brass-dot" />相册版式预览 · 当前为模板示例影像，个人作品待更新
+          <span class="brass-dot" />{{ hasDemoPhotos ? '相册版式预览 · 当前为模板示例影像，个人作品待更新' : `《Japan 2024》实拍画册 · 共 ${photos.length} 幅作品，含 ${filmPairs.length} 组胶片数码对照` }}
         </span>
-        <NuxtLink
-          to="/photography"
-          class="link-quiet"
-        >
-          查看全部影像 <UIcon name="i-lucide-arrow-right" />
-        </NuxtLink>
+        <div class="colophon-links">
+          <NuxtLink
+            to="/photography?mode=compare"
+            class="link-quiet"
+          >
+            一半胶片一半数码 <UIcon name="i-lucide-sliders-horizontal" />
+          </NuxtLink>
+          <NuxtLink
+            to="/photography"
+            class="link-quiet"
+          >
+            查看全部影像 <UIcon name="i-lucide-arrow-right" />
+          </NuxtLink>
+        </div>
       </div>
     </section>
 

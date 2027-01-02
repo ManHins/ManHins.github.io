@@ -1,3 +1,6 @@
+# Local raw photobook archives (exceeds GitHub 100MB limit)
+/画册第二版.pdf
+
 # Nuxt dev/build outputs
 .output
 .data

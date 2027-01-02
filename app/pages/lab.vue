@@ -1,13 +1,24 @@
 <script setup lang="ts">
 import { AnimatePresence, Motion } from 'motion-v'
 import { EASE_OUT, SPRING_TAB } from '~/utils/motion'
+import { extractImagePalette } from '~/utils/photoPalette'
 
 useSeoMeta({
   title: '实验室',
-  description: '不用登录就能使用的小工具：JSON 格式化和专注计时器。'
+  description: '不用登录就能使用的小工具：JSON 格式化、专注计时器与本地照片色卡规格检查。'
 })
 
-const activeTool = ref('json')
+type ToolId = 'json' | 'timer' | 'palette'
+
+const tools: { id: ToolId, num: string, icon: string, title: string, summary: string }[] = [
+  { id: 'json', num: '01', icon: 'i-lucide-braces', title: 'JSON 格式化', summary: '本地校验、格式化与压缩 JSON 文本。' },
+  { id: 'timer', num: '02', icon: 'i-lucide-timer', title: '专注计时器', summary: '精密表盘倒计时，按真实截止时间校准。' },
+  { id: 'palette', num: '03', icon: 'i-lucide-palette', title: '照片色卡与规格', summary: '拖入本地照片，提取 4 色主色卡并生成相册配置。' }
+]
+
+const activeTool = ref<ToolId>('json')
+
+// Tool 01: JSON Formatter
 const jsonInput = ref('{"hello":"world","things":["摄影","分享","创造"]}')
 const jsonOutput = ref('')
 const jsonError = ref('')
@@ -44,6 +55,7 @@ async function copyResult() {
   }
 }
 
+// Tool 02: Focus Timer
 const presets = [
   { minutes: 25, label: '25 分钟 · 专注' },
   { minutes: 5, label: '5 分钟 · 短休' },
@@ -97,11 +109,125 @@ function selectDuration(minutes: number) {
   resetTimer()
 }
 
-onBeforeUnmount(() => clearInterval(interval))
+// Tool 03: Local Photo Palette & Spec Inspector
+interface InspectedPhoto {
+  name: string
+  url: string
+  width: number
+  height: number
+  sizeBytes: number
+  ratio: string
+  palette: string[]
+}
 
-function switchTool(tool: string) {
-  activeTool.value = tool
-  document.getElementById(tool + '-tab')?.focus()
+const inspected = ref<InspectedPhoto | null>(null)
+const inspectError = ref('')
+const isDragging = ref(false)
+const copiedToken = ref('')
+let tokenTimer: ReturnType<typeof setTimeout> | undefined
+
+function gcd(a: number, b: number): number {
+  return b === 0 ? a : gcd(b, a % b)
+}
+
+function formatRatio(w: number, h: number): string {
+  if (!w || !h) return '—'
+  const g = gcd(w, h)
+  const rw = Math.round(w / g)
+  const rh = Math.round(h / g)
+  if (rw <= 20 && rh <= 20) return `${rw}:${rh}`
+  return (w / h).toFixed(2) + ':1'
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
+}
+
+const webAdvice = computed(() => {
+  if (!inspected.value) return ''
+  const longEdge = Math.max(inspected.value.width, inspected.value.height)
+  const kb = inspected.value.sizeBytes / 1024
+  if (kb > 600 || longEdge > 2400) {
+    return '体积或边长偏大，发布到 GitHub Pages 前建议将长边压到 1800px 并转为 WebP / AVIF（控制在 150–500 KB），同时清除 GPS 信息。'
+  }
+  return '尺寸与体积很适合静态站直接发布，放入 public/photos/ 即可。'
+})
+
+const siteSnippet = computed(() => {
+  if (!inspected.value) return ''
+  const cleanName = inspected.value.name.replace(/\s+/g, '-')
+  const title = cleanName.replace(/\.[^.]+$/, '')
+  const colors = inspected.value.palette.map(c => `'${c}'`).join(', ')
+  return `{ id: '07', src: 'photos/${cleanName}', title: '${title}', category: '日常', alt: '${title}', demo: false, palette: [${colors}] }`
+})
+
+async function inspectFile(file: File | undefined) {
+  if (!file) return
+  if (!file.type.startsWith('image/')) {
+    inspectError.value = '请选择 JPG、PNG、WebP 或 AVIF 等图片文件。'
+    return
+  }
+  inspectError.value = ''
+  if (inspected.value?.url) URL.revokeObjectURL(inspected.value.url)
+  const url = URL.createObjectURL(file)
+  const img = new Image()
+  img.onload = async () => {
+    const palette = await extractImagePalette(url)
+    inspected.value = {
+      name: file.name,
+      url,
+      width: img.naturalWidth,
+      height: img.naturalHeight,
+      sizeBytes: file.size,
+      ratio: formatRatio(img.naturalWidth, img.naturalHeight),
+      palette
+    }
+  }
+  img.onerror = () => {
+    URL.revokeObjectURL(url)
+    inspectError.value = '无法读取该图片文件，请尝试其他常见图片格式。'
+  }
+  img.src = url
+}
+
+function handleFileInput(event: Event) {
+  const input = event.target as HTMLInputElement
+  inspectFile(input.files?.[0])
+}
+
+function handleDrop(event: DragEvent) {
+  isDragging.value = false
+  inspectFile(event.dataTransfer?.files?.[0])
+}
+
+async function copyText(text: string, label: string) {
+  try {
+    await navigator.clipboard.writeText(text)
+    copiedToken.value = label
+    clearTimeout(tokenTimer)
+    tokenTimer = setTimeout(() => {
+      copiedToken.value = ''
+    }, 1600)
+  } catch {
+    copiedToken.value = ''
+  }
+}
+
+onBeforeUnmount(() => {
+  clearInterval(interval)
+  clearTimeout(tokenTimer)
+  if (inspected.value?.url) URL.revokeObjectURL(inspected.value.url)
+})
+
+function switchTool(direction: number) {
+  const idx = tools.findIndex(t => t.id === activeTool.value)
+  const next = tools[(idx + direction + tools.length) % tools.length]
+  if (next) {
+    activeTool.value = next.id
+    document.getElementById(`${next.id}-tab`)?.focus()
+  }
 }
 </script>
 
@@ -111,54 +237,42 @@ function switchTool(tool: string) {
       index="03"
       eyebrow="LABORATORY"
       title="让好奇心，动起来。"
-      description="一些简单、克制的小工具。打开就能用，不需要登录。"
+      description="一些简单、克制的小工具。完全在浏览器本地运行，打开就能用。"
     />
 
+    <!-- Lightweight 3-Column Tool Directory (inspired by Chris Halaska) -->
     <div
-      class="lab-tabs reveal reveal-1"
+      class="tool-directory reveal reveal-1"
       role="tablist"
       aria-label="选择小工具"
     >
       <button
-        id="json-tab"
+        v-for="tool in tools"
+        :id="`${tool.id}-tab`"
+        :key="tool.id"
         role="tab"
-        aria-controls="json-panel"
-        :aria-selected="activeTool === 'json'"
-        :tabindex="activeTool === 'json' ? 0 : -1"
-        :class="{ selected: activeTool === 'json' }"
-        @click="activeTool = 'json'"
-        @keydown.right="switchTool('timer')"
-        @keydown.left="switchTool('timer')"
+        :aria-controls="`${tool.id}-panel`"
+        :aria-selected="activeTool === tool.id"
+        :tabindex="activeTool === tool.id ? 0 : -1"
+        class="tool-tile"
+        :class="{ selected: activeTool === tool.id }"
+        @click="activeTool = tool.id"
+        @keydown.right="switchTool(1)"
+        @keydown.left="switchTool(-1)"
       >
-        <span class="lab-tab-num">01</span>
-        <span>JSON 格式化</span>
+        <div class="tool-tile-head">
+          <span class="tool-tile-icon">
+            <UIcon :name="tool.icon" />
+          </span>
+          <span class="tool-tile-num">{{ tool.num }}</span>
+        </div>
+        <strong class="tool-tile-title">{{ tool.title }}</strong>
+        <span class="tool-tile-desc">{{ tool.summary }}</span>
         <Motion
-          v-if="activeTool === 'json'"
-          layout-id="lab-tab-line"
+          v-if="activeTool === tool.id"
+          layout-id="lab-tile-line"
           as="span"
-          class="spring-underline is-lab"
-          :transition="SPRING_TAB"
-          aria-hidden="true"
-        />
-      </button>
-      <button
-        id="timer-tab"
-        role="tab"
-        aria-controls="timer-panel"
-        :aria-selected="activeTool === 'timer'"
-        :tabindex="activeTool === 'timer' ? 0 : -1"
-        :class="{ selected: activeTool === 'timer' }"
-        @click="activeTool = 'timer'"
-        @keydown.left="switchTool('json')"
-        @keydown.right="switchTool('json')"
-      >
-        <span class="lab-tab-num">02</span>
-        <span>专注计时器</span>
-        <Motion
-          v-if="activeTool === 'timer'"
-          layout-id="lab-tab-line"
-          as="span"
-          class="spring-underline is-lab"
+          class="spring-underline is-tile"
           :transition="SPRING_TAB"
           aria-hidden="true"
         />
@@ -251,7 +365,7 @@ function switchTool(tool: string) {
       </Motion>
 
       <Motion
-        v-else
+        v-else-if="activeTool === 'timer'"
         id="timer-panel"
         key="timer-panel"
         as="section"
@@ -357,6 +471,126 @@ function switchTool(tool: string) {
           >
             重置 <UIcon name="i-lucide-rotate-ccw" />
           </button>
+        </div>
+      </Motion>
+
+      <Motion
+        v-else
+        id="palette-panel"
+        key="palette-panel"
+        as="section"
+        role="tabpanel"
+        aria-labelledby="palette-tab"
+        class="instrument-panel"
+        :initial="{ opacity: 0, y: 8 }"
+        :animate="{ opacity: 1, y: 0 }"
+        :exit="{ opacity: 0, y: -4 }"
+        :transition="{ duration: 0.24, ease: EASE_OUT }"
+      >
+        <div class="instrument-head">
+          <h2>照片色卡与规格</h2>
+          <span><UIcon name="i-lucide-shield-check" />ZERO UPLOAD · CANVAS LOCAL</span>
+        </div>
+
+        <label
+          class="dropzone"
+          :class="{ dragging: isDragging }"
+          @dragover.prevent="isDragging = true"
+          @dragleave="isDragging = false"
+          @drop.prevent="handleDrop"
+        >
+          <input
+            type="file"
+            accept="image/*"
+            class="sr-only"
+            @change="handleFileInput"
+          >
+          <UIcon name="i-lucide-image-plus" />
+          <strong>拖入一张照片，或点击选择本地图片</strong>
+          <span>仅在浏览器内存读取，用于预览分辨率、提取 4 色主色卡和生成 <code>site.ts</code> 配置片段</span>
+        </label>
+
+        <p
+          v-if="inspectError"
+          class="form-error"
+          role="alert"
+        >
+          <UIcon name="i-lucide-circle-alert" />{{ inspectError }}
+        </p>
+
+        <div
+          v-if="inspected"
+          class="inspector-result"
+        >
+          <div class="inspector-preview">
+            <img
+              :src="inspected.url"
+              :alt="inspected.name"
+            >
+          </div>
+          <div class="inspector-meta">
+            <dl class="about-facts">
+              <div class="about-fact-row">
+                <dt>File</dt>
+                <dd class="mono-val">
+                  {{ inspected.name }}
+                </dd>
+              </div>
+              <div class="about-fact-row">
+                <dt>Dimensions</dt>
+                <dd class="mono-val">
+                  {{ inspected.width }} × {{ inspected.height }} ({{ inspected.ratio }})
+                </dd>
+              </div>
+              <div class="about-fact-row">
+                <dt>File Size</dt>
+                <dd class="mono-val">
+                  {{ formatBytes(inspected.sizeBytes) }}
+                </dd>
+              </div>
+            </dl>
+
+            <p class="inspector-advice">
+              {{ webAdvice }}
+            </p>
+
+            <div
+              v-if="inspected.palette.length"
+              class="placard-palette"
+            >
+              <div class="placard-palette-head">
+                <span>EXTRACTED PALETTE</span>
+                <span>{{ copiedToken && copiedToken !== 'snippet' ? `COPIED ${copiedToken}` : 'CLICK SWATCH TO COPY' }}</span>
+              </div>
+              <div class="palette-swatches">
+                <button
+                  v-for="hex in inspected.palette"
+                  :key="hex"
+                  class="palette-swatch"
+                  @click="copyText(hex, hex)"
+                >
+                  <span
+                    class="palette-chip"
+                    :style="{ backgroundColor: hex }"
+                  />
+                  <span class="palette-hex">{{ hex }}</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="snippet-box">
+              <div class="placard-palette-head">
+                <span>APP/DATA/SITE.TS SNIPPET</span>
+                <button
+                  class="link-quiet"
+                  @click="copyText(siteSnippet, 'snippet')"
+                >
+                  {{ copiedToken === 'snippet' ? '已复制' : '复制配置' }}
+                </button>
+              </div>
+              <pre><code>{{ siteSnippet }}</code></pre>
+            </div>
+          </div>
         </div>
       </Motion>
     </AnimatePresence>
