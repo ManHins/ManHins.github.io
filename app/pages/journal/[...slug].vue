@@ -9,24 +9,33 @@ useSeoMeta({ title: post.value.title, description: post.value.description })
 <template>
   <article
     v-if="post"
-    class="article-page"
+    class="article-page reveal"
   >
     <NuxtLink
       to="/journal"
-      class="text-link small"
-    ><UIcon name="i-lucide-arrow-left" />返回分享</NuxtLink>
+      class="link-quiet"
+    >
+      <UIcon name="i-lucide-arrow-left" />返回分享
+    </NuxtLink>
     <header class="article-header">
-      <p class="eyebrow">
-        {{ post.date }} / {{ post.category }}
-      </p><h1>{{ post.title }}</h1><p>{{ post.description }}</p>
+      <p class="kicker">
+        <span class="kicker-accent">{{ post.category }}</span>
+        <span>{{ post.date }}</span>
+      </p>
+      <h1>{{ post.title }}</h1>
+      <p>{{ post.description }}</p>
     </header>
     <ContentRenderer
       :value="post"
       class="article-body"
     />
-    <NuxtLink
-      to="/journal"
-      class="text-link article-back"
-    >看看其他分享 <UIcon name="i-lucide-arrow-right" /></NuxtLink>
+    <div class="article-footer-nav">
+      <NuxtLink
+        to="/journal"
+        class="link-quiet"
+      >
+        看看其他分享 <UIcon name="i-lucide-arrow-right" />
+      </NuxtLink>
+    </div>
   </article>
 </template>

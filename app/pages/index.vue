@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { Motion } from 'motion-v'
 import { photos, projects } from '~/data/site'
+import { REVEAL_TRANSITION } from '~/utils/motion'
 
 const baseURL = useRuntimeConfig().app.baseURL
 useSeoMeta({ title: '首页' })
@@ -8,124 +10,241 @@ const { data: posts } = await useAsyncData('home-posts', () => queryCollection('
 
 <template>
   <div>
-    <section class="home-hero">
-      <p class="eyebrow">
-        <span />A LITTLE CORNER OF THE INTERNET
-      </p>
-      <div class="hero-name">
-        <span class="avatar-monogram">M<span>✳</span></span><span>你好，我是 ManHins <span class="wave">✳</span></span>
+    <section class="hero">
+      <div class="hero-top reveal">
+        <p class="kicker">
+          <span class="kicker-accent">MANHINS</span>
+          <span>PERSONAL ARCHIVE</span>
+        </p>
+        <span class="hero-coord">PHOTOGRAPHY · NOTES · TOOLS</span>
       </div>
-      <h1>把喜欢的事，<br><span>慢慢记下来。</span></h1>
-      <p class="hero-description">
-        用照片收藏日常，用文字分享所爱。<br>也在这里，折腾一些有趣的小东西。
-      </p>
-      <div class="hero-actions">
-        <NuxtLink
-          class="button button-dark"
-          to="/photography"
-        >看看我的相册 <UIcon name="i-lucide-arrow-up-right" /></NuxtLink><NuxtLink
-          class="text-link"
-          to="/about"
-        >认识一下 <UIcon name="i-lucide-arrow-right" /></NuxtLink>
-      </div>
-      <div class="hero-side-note">
-        Life, in little pieces.<span>↙</span>
+
+      <h1 class="hero-title">
+        <span class="line-mask"><span class="line-mask-inner">把喜欢的事，</span></span>
+        <span class="line-mask"><span class="line-mask-inner delay-1 hero-title-muted">慢慢记下来。</span></span>
+      </h1>
+
+      <div class="hero-footer reveal reveal-2">
+        <p class="hero-bio">
+          你好，我是 ManHins。这里是一个安静、克制的个人空间——用镜头收藏日常光影，用文字留住片段思考，也动手做一些能直接打开使用的小工具。
+        </p>
+        <div class="hero-actions">
+          <NuxtLink
+            class="btn btn-primary"
+            to="/photography"
+          >
+            浏览相册 <UIcon name="i-lucide-arrow-up-right" />
+          </NuxtLink>
+          <NuxtLink
+            class="link-quiet"
+            to="/about"
+          >
+            关于我 <UIcon name="i-lucide-arrow-right" />
+          </NuxtLink>
+        </div>
       </div>
     </section>
+
     <section
-      class="photo-strip"
+      class="gallery-preview"
       aria-label="相册版式预览"
     >
-      <NuxtLink
-        v-for="(photo, index) in photos.slice(0, 4)"
-        :key="photo.id"
-        to="/photography"
-        class="photo-print"
-        :style="{ '--rotation': [-5, 3, -3, 5][index] + 'deg' }"
-      >
-        <img
-          :src="baseURL + photo.src"
-          :alt="photo.alt"
-          width="280"
-          height="280"
-          :fetchpriority="index < 2 ? 'high' : 'auto'"
+      <div class="plate-strip">
+        <NuxtLink
+          v-for="(photo, index) in photos.slice(0, 4)"
+          :key="photo.id"
+          to="/photography"
+          class="plate plate-reveal"
+          :style="{ animationDelay: `${140 + index * 75}ms` }"
         >
-        <span><span>{{ photo.title }}</span><span class="print-number">/ {{ photo.id }}</span></span>
-      </NuxtLink>
-    </section>
-    <p class="demo-caption">
-      <span class="tiny-dot" />相册版式预览 · 当前为模板示例影像，个人作品待更新
-    </p>
-    <section class="home-section">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">
-            EXPLORE
-          </p><h2>这里有什么</h2>
-        </div><p class="section-aside">
-          生活、想法和一点创造力。
-        </p>
+          <div class="plate-frame">
+            <img
+              :src="baseURL + photo.src"
+              :alt="photo.alt"
+              width="360"
+              height="480"
+              :fetchpriority="index < 2 ? 'high' : 'auto'"
+            >
+          </div>
+          <div class="plate-caption">
+            <span class="plate-title">{{ photo.title }}</span>
+            <span class="plate-index">{{ photo.id }}</span>
+          </div>
+        </NuxtLink>
       </div>
-      <div class="explore-grid">
+      <div class="preview-colophon reveal reveal-3">
+        <span class="preview-colophon-note">
+          <span class="brass-dot" />相册版式预览 · 当前为模板示例影像，个人作品待更新
+        </span>
         <NuxtLink
           to="/photography"
-          class="explore-card"
-        ><span class="card-icon"><UIcon name="i-lucide-camera" /></span><h3>光影之间</h3><p>把看见的风景，<br>变成可以重温的片刻。</p><span class="card-link">摄影相册 <UIcon name="i-lucide-arrow-up-right" /></span></NuxtLink>
-        <NuxtLink
-          to="/journal"
-          class="explore-card"
-        ><span class="card-icon"><UIcon name="i-lucide-book-open" /></span><h3>值得分享</h3><p>一些喜欢的东西，<br>和想留下来的想法。</p><span class="card-link">随记与收藏 <UIcon name="i-lucide-arrow-up-right" /></span></NuxtLink>
-        <NuxtLink
-          to="/lab"
-          class="explore-card"
-        ><span class="card-icon"><UIcon name="i-lucide-flask-conical" /></span><h3>好奇心实验室</h3><p>把小小的灵感，<br>做成真的能用的东西。</p><span class="card-link">试试小工具 <UIcon name="i-lucide-arrow-up-right" /></span></NuxtLink>
+          class="link-quiet"
+        >
+          查看全部影像 <UIcon name="i-lucide-arrow-right" />
+        </NuxtLink>
       </div>
     </section>
-    <section class="home-section two-column">
+
+    <Motion
+      as="section"
+      class="band"
+      :initial="{ opacity: 0, y: 20 }"
+      :while-in-view="{ opacity: 1, y: 0 }"
+      :in-view-options="{ once: true, amount: 0.16 }"
+      :transition="REVEAL_TRANSITION"
+    >
+      <div class="band-header">
+        <div>
+          <p class="kicker">
+            <span class="kicker-accent">01</span>
+            <span>DIRECTORY</span>
+          </p>
+          <h2>这里有什么</h2>
+        </div>
+        <p class="band-note">
+          生活、想法与一点克制的创造力。
+        </p>
+      </div>
+
+      <div class="directory-grid">
+        <NuxtLink
+          to="/photography"
+          class="directory-col"
+        >
+          <span class="directory-num">01</span>
+          <h3 class="directory-title">
+            光影之间
+          </h3>
+          <p class="directory-desc">
+            把看见的风景与日常切片，留作可以反复重温的影像档案。
+          </p>
+          <span class="directory-action">摄影相册 <UIcon name="i-lucide-arrow-up-right" /></span>
+        </NuxtLink>
+
+        <NuxtLink
+          to="/journal"
+          class="directory-col"
+        >
+          <span class="directory-num">02</span>
+          <h3 class="directory-title">
+            值得分享
+          </h3>
+          <p class="directory-desc">
+            关于建站、阅读与灵感的随记，以及值得留存的参考收藏。
+          </p>
+          <span class="directory-action">随记与收藏 <UIcon name="i-lucide-arrow-up-right" /></span>
+        </NuxtLink>
+
+        <NuxtLink
+          to="/lab"
+          class="directory-col"
+        >
+          <span class="directory-num">03</span>
+          <h3 class="directory-title">
+            好奇心实验室
+          </h3>
+          <p class="directory-desc">
+            把零散的想法做成打开就能用的轻量工具，无需注册登录。
+          </p>
+          <span class="directory-action">打开实验室 <UIcon name="i-lucide-arrow-up-right" /></span>
+        </NuxtLink>
+      </div>
+    </Motion>
+
+    <Motion
+      as="section"
+      class="band split-grid"
+      :initial="{ opacity: 0, y: 20 }"
+      :while-in-view="{ opacity: 1, y: 0 }"
+      :in-view-options="{ once: true, amount: 0.16 }"
+      :transition="REVEAL_TRANSITION"
+    >
       <div>
-        <div class="section-heading compact">
-          <div>
-            <p class="eyebrow">
-              LATEST NOTES
-            </p><h2>最近记录</h2>
-          </div><NuxtLink
-            class="text-link small"
+        <div class="column-head">
+          <h2>最近记录</h2>
+          <NuxtLink
+            class="link-quiet"
             to="/journal"
-          >全部 <UIcon name="i-lucide-arrow-up-right" /></NuxtLink>
-        </div><NuxtLink
+          >
+            全部 <UIcon name="i-lucide-arrow-up-right" />
+          </NuxtLink>
+        </div>
+        <NuxtLink
           v-for="post in posts"
           :key="post.path"
           :to="post.path"
-          class="note-item"
-        ><span class="note-date">{{ post.date }} <span>· {{ post.category }}</span></span><h3>{{ post.title }} <UIcon name="i-lucide-arrow-up-right" /></h3><p>{{ post.description }}</p></NuxtLink>
+          class="editorial-row"
+        >
+          <div class="editorial-row-main">
+            <span class="editorial-meta">
+              <span>{{ post.date }}</span>
+              <span>·</span>
+              <span>{{ post.category }}</span>
+            </span>
+            <h3>{{ post.title }}</h3>
+            <p>{{ post.description }}</p>
+          </div>
+          <UIcon
+            name="i-lucide-arrow-up-right"
+            class="editorial-arrow"
+          />
+        </NuxtLink>
       </div>
+
       <div>
-        <div class="section-heading compact">
-          <div>
-            <p class="eyebrow">
-              BUILT WITH CURIOSITY
-            </p><h2>代码里的另一面</h2>
-          </div><a
-            class="text-link small"
+        <div class="column-head">
+          <h2>开源项目</h2>
+          <a
+            class="link-quiet"
             href="https://github.com/ManHins"
             target="_blank"
             rel="noopener noreferrer"
-          >GitHub <UIcon name="i-lucide-arrow-up-right" /></a>
-        </div><a
+          >
+            GitHub <UIcon name="i-lucide-arrow-up-right" />
+          </a>
+        </div>
+        <a
           v-for="project in projects"
           :key="project.name"
-          class="project-row"
+          class="editorial-row is-repo"
           :href="project.url"
           target="_blank"
           rel="noopener noreferrer"
-        ><UIcon name="i-lucide-folder-git-2" /><div><h3>{{ project.name }}</h3><p>{{ project.description }}</p><small><span class="language-dot" />{{ project.language }}</small></div><UIcon name="i-lucide-arrow-up-right" /></a>
+        >
+          <div class="editorial-row-main">
+            <span class="editorial-meta">
+              <span class="brass-dot" />
+              <span>{{ project.language }}</span>
+            </span>
+            <h3>{{ project.name }}</h3>
+            <p>{{ project.description }}</p>
+          </div>
+          <UIcon
+            name="i-lucide-arrow-up-right"
+            class="editorial-arrow"
+          />
+        </a>
       </div>
-    </section>
-    <section class="closing-note">
-      <span>✳</span><p>不急着定义自己。<br><strong>先记录，先尝试，先喜欢。</strong></p><NuxtLink
+    </Motion>
+
+    <Motion
+      as="section"
+      class="closing-band"
+      :initial="{ opacity: 0, y: 18 }"
+      :while-in-view="{ opacity: 1, y: 0 }"
+      :in-view-options="{ once: true, amount: 0.25 }"
+      :transition="REVEAL_TRANSITION"
+    >
+      <p class="closing-quote">
+        不急着定义自己。<br>
+        <strong>先记录，先尝试，先喜欢。</strong>
+      </p>
+      <NuxtLink
         to="/about"
-        class="text-link"
-      >更多关于我 <UIcon name="i-lucide-arrow-up-right" /></NuxtLink>
-    </section>
+        class="btn btn-outline"
+      >
+        更多关于我 <UIcon name="i-lucide-arrow-up-right" />
+      </NuxtLink>
+    </Motion>
   </div>
 </template>

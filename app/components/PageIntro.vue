@@ -1,12 +1,18 @@
 <script setup lang="ts">
-defineProps<{ eyebrow: string, title: string, description: string }>()
+defineProps<{ index?: string, eyebrow: string, title: string, description: string }>()
 </script>
 
 <template>
-  <section class="page-intro">
-    <p class="eyebrow">
-      <span />{{ eyebrow }}
-    </p><h1>{{ title }}</h1><p class="page-description">
+  <section class="page-intro reveal">
+    <p class="kicker">
+      <span
+        v-if="index"
+        class="kicker-accent"
+      >{{ index }}</span>
+      <span>{{ eyebrow }}</span>
+    </p>
+    <h1>{{ title }}</h1>
+    <p class="page-description">
       {{ description }}
     </p>
   </section>

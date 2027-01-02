@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { MotionConfig } from 'motion-v'
+
 const baseURL = useRuntimeConfig().app.baseURL
 useHead({ link: [{ rel: 'icon', type: 'image/svg+xml', href: baseURL + 'favicon.svg' }] })
 useSeoMeta({
@@ -9,5 +11,11 @@ useSeoMeta({
 </script>
 
 <template>
-  <UApp><NuxtLayout><NuxtPage /></NuxtLayout></UApp>
+  <MotionConfig reduced-motion="user">
+    <UApp>
+      <NuxtLayout>
+        <NuxtPage />
+      </NuxtLayout>
+    </UApp>
+  </MotionConfig>
 </template>
